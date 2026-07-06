@@ -76,6 +76,20 @@ export default function Home() {
     writeContract({ address: ARCDEX, abi: ARCDEX_ABI, functionName: "swap", args: [token, amount, 0n] });
   }
 
+  async function handleApproveUsdc() {
+    if (!liquidityA || !address) return;
+    const amtA = parseUnits(liquidityA, 6);
+    addLog(`Approving ${liquidityA} USDC...`);
+    writeContract({ address: USDC, abi: ERC20_ABI, functionName: "approve", args: [ARCDEX, amtA] });
+  }
+
+  async function handleApproveEurc() {
+    if (!liquidityB || !address) return;
+    const amtB = parseUnits(liquidityB, 6);
+    addLog(`Approving ${liquidityB} EURC...`);
+    writeContract({ address: EURC, abi: ERC20_ABI, functionName: "approve", args: [ARCDEX, amtB] });
+  }
+
   async function handleAddLiquidity() {
     if (!liquidityA || !liquidityB || !address) return;
     const amtA = parseUnits(liquidityA, 6);
@@ -194,13 +208,22 @@ export default function Home() {
             </div>
 
             {isConnected ? (
-              <button
-                onClick={handleSwap}
-                disabled={!amountIn || isPending || isConfirming}
-                className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white font-bold py-3.5 rounded-xl transition"
-              >
-                {isPending ? "Confirm in wallet..." : isConfirming ? "Confirming..." : `Swap ${tokenIn} → ${tokenIn === "USDC" ? "EURC" : "USDC"}`}
-              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={handleApproveAndSwap}
+                  disabled={!amountIn || isPending || isConfirming}
+                  className="flex-1 bg-gray-700 hover:bg-gray-600 disabled:opacity-40 text-white font-bold py-3.5 rounded-xl transition text-sm"
+                >
+                  {isPending ? "Approving..." : "1. Approve"}
+                </button>
+                <button
+                  onClick={handleSwap}
+                  disabled={!amountIn || isPending || isConfirming}
+                  className="flex-1 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white font-bold py-3.5 rounded-xl transition text-sm"
+                >
+                  {isPending ? "Swapping..." : isConfirming ? "Confirming..." : "2. Swap"}
+                </button>
+              </div>
             ) : (
               <button onClick={() => connect({ connector: injected() })} className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 rounded-xl transition">
                 Connect Wallet to Swap
@@ -223,9 +246,19 @@ export default function Home() {
               <input type="number" placeholder="0.0" value={liquidityB} onChange={e => setLiquidityB(e.target.value)}
                 className="w-full bg-transparent text-2xl font-bold outline-none text-white placeholder-gray-700" />
             </div>
+            <div className="flex gap-2 mb-3">
+              <button onClick={handleApproveUsdc} disabled={!liquidityA || !isConnected || isPending}
+                className="flex-1 bg-gray-700 hover:bg-gray-600 disabled:opacity-40 text-white font-bold py-3 rounded-xl transition text-xs">
+                1. Approve USDC
+              </button>
+              <button onClick={handleApproveEurc} disabled={!liquidityB || !isConnected || isPending}
+                className="flex-1 bg-gray-700 hover:bg-gray-600 disabled:opacity-40 text-white font-bold py-3 rounded-xl transition text-xs">
+                2. Approve EURC
+              </button>
+            </div>
             <button onClick={handleAddLiquidity} disabled={!liquidityA || !liquidityB || !isConnected || isPending}
               className="w-full bg-green-600 hover:bg-green-500 disabled:opacity-40 text-white font-bold py-3.5 rounded-xl transition mb-3">
-              {isPending ? "Confirming..." : "Add Liquidity"}
+              {isPending ? "Confirming..." : "3. Add Liquidity"}
             </button>
 
             <div className="border-t border-gray-800 pt-4 mt-2">
